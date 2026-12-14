@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farm Balance Sheet Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool a young producer brings to the lender, calm and trustworthy
+   IDEA the lender's ag balance sheet form, as a guided worksheet that fills itself in
+   PICTURE live "what you own vs what you owe" balance bars plus scorecard meters, beside the inputs
+   COLOUR field green band and ground ink, wheat gold accent, soil brown support, red/gold/green scorecard zones
+   TYPE Barlow Condensed (feed-store sign lettering) + Barlow
+   LAYOUT laptop: step rail | worksheet | sticky position panel; 720px: worksheet with slim summary bar; phone: stacked, summary bar pinned */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1410);--ink:light-dark(#17211a,#e8eee7);--mut:light-dark(#566357,#9fae9f);
+--sur:light-dark(#f3f6f0,#151f18);--sur2:light-dark(#e8eee3,#1c281f);--line:light-dark(#d5dccf,#2b3a2f);
+--field:light-dark(#1d5a37,#62c08a);--band:light-dark(#174a2d,#0f2c1b);--wheat:#e3a92b;--wheatink:light-dark(#8a5d00,#f0c25a);
+--soil:light-dark(#7a4b28,#c99a6b);--bad:#c8452f;--ok:#e3a92b;--good:#2f8f57;
+--ca:#e3a92b;--ia:#a0683a;--la:#1d6b41;--cl:#c8452f;--il:#e2866a;--ll:#8f3323;--dt:#b4a48c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--wheat);outline-offset:2px}
+.num,.amt{font-variant-numeric:tabular-nums;white-space:nowrap}
+header.top{background:var(--band);color:#f4f7f1;padding:14px max(3vw,16px) 0;position:relative}
+.toprow{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;max-width:1480px;margin:0 auto;position:relative;z-index:1}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{flex:none}
+.brand h1{font-size:clamp(26px,3vw,34px)}
+.brand p{margin:0;font-size:14px;color:#c6d8c9}
+.topact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{font-size:14px;color:#c6d8c9;display:flex;align-items:center;gap:6px}
+.status i{width:8px;height:8px;border-radius:50%;background:#7fd19c;display:inline-block}
+.status.busy i{background:var(--wheat)}
+.sheetbtn{background:#ffffff1a;border:1px solid #ffffff40;border-radius:10px;padding:8px 14px;min-height:44px;color:#fff;display:flex;gap:8px;align-items:center;max-width:340px}
+.sheetbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheetbtn:hover{background:#ffffff2a}
+.hills{display:block;width:calc(100% + 2*max(3vw,16px));margin:6px calc(-1*max(3vw,16px)) 0;height:34px}
+.menu{position:absolute;right:max(3vw,16px);top:70px;z-index:30;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px #0003;width:min(360px,calc(100vw - 32px));padding:8px;display:none}
+.menu.open{display:block}
+.menu h4{margin:8px 10px 4px;font-size:13px;color:var(--mut);font-weight:600}
+.menu button{display:flex;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px;min-height:44px;gap:10px;align-items:center;justify-content:space-between}
+.menu button:hover{background:var(--sur)}
+.menu button.on{background:var(--sur2);font-weight:600}
+.menu small{color:var(--mut)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 340px;gap:28px;max-width:1480px;margin:0 auto;padding:24px max(3vw,16px) 60px;align-items:start}
+.rail{position:sticky;top:16px;display:flex;flex-direction:column;gap:4px}
+.rail button{display:grid;grid-template-columns:30px 1fr;gap:2px 10px;align-items:center;text-align:left;background:none;border:0;border-radius:12px;padding:10px;min-height:52px}
+.rail button:hover{background:var(--sur)}
+.rail button b{grid-row:span 2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:14px;border:2px solid var(--line);color:var(--mut)}
+.rail button.done b{background:var(--field);border-color:var(--field);color:var(--bg)}
+.rail button.on{background:var(--sur2)}
+.rail button.on b{border-color:var(--wheat);color:var(--ink);background:var(--wheat)}
+.rail button span{font-weight:600;font-size:15px;line-height:1.2}
+.rail button small{font-size:13px;color:var(--mut)}
+.main{display:flex;flex-direction:column;gap:20px}
+.intro h2{font-size:clamp(32px,4vw,44px)}
+.intro p{margin:8px 0 0;max-width:68ch;color:var(--mut)}
+.sample{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:color-mix(in srgb,var(--wheat) 16%,var(--bg));border:1px solid color-mix(in srgb,var(--wheat) 50%,var(--bg));border-radius:12px;padding:10px 14px;font-size:15px}
+.sample button{margin-left:auto}
+.cat{border:1px solid var(--line);border-radius:16px;background:var(--bg);overflow:hidden}
+.cathead{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--sur)}
+.cathead h3{font-size:22px}
+.cathead .tot{font-weight:700;font-size:18px}
+.cathead .sub{font-size:13px;color:var(--mut);font-weight:500}
+.helpbtn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-weight:700;flex:none;color:var(--mut)}
+.help{padding:12px 16px;font-size:15px;background:color-mix(in srgb,var(--field) 8%,var(--bg));border-top:1px solid var(--line);display:none}
+.help.open{display:block}
+.help p{margin:0 0 6px}.help p:last-child{margin:0}
+.rows{padding:6px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.row{display:grid;gap:8px 10px;align-items:end;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.k-cash{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) 44px}
+.k-val{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px}
+.k-qty{grid-template-columns:minmax(0,1.8fr) minmax(0,.8fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr) 44px}
+.k-loan{grid-template-columns:minmax(0,2fr) minmax(0,.6fr) minmax(0,1fr) minmax(0,1fr) 44px}
+.k-pay{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr) 44px}
+.k-term{grid-template-columns:repeat(4,minmax(0,1fr)) 44px}
+.k-term .w{grid-column:span 2}
+.k-term .del{grid-column:5;grid-row:1}
+.k-eq{grid-template-columns:repeat(5,minmax(0,1fr)) 44px}
+.k-eq .w{grid-column:span 2}
+.k-eq .del{grid-column:6;grid-row:1}
+.eqsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px 28px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.figs div{background:var(--sur);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--mut)}
+.figs b{display:block;font-size:24px;color:var(--ink);font-family:'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hb{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.hb i{display:block;height:14px;border-radius:4px;background:var(--soil)}
+.hb b{font-variant-numeric:tabular-nums;white-space:nowrap}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut);font-weight:500}
+label.f input,label.f select,.fld input,.fld select{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 10px;min-height:44px;font-size:16px;width:100%}
+label.f input.r{text-align:right;font-variant-numeric:tabular-nums}
+label.f input:hover,label.f select:hover{border-color:color-mix(in srgb,var(--field) 50%,var(--line))}
+.calc{min-height:44px;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;border-radius:9px;background:var(--sur);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.del{width:44px;height:44px;border-radius:10px;border:1px solid transparent;background:none;color:var(--mut);font-size:22px;line-height:1}
+.del:hover{border-color:var(--line);color:var(--bad)}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 16px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 16px;min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--sur)}
+.btn.pri{background:var(--field);border-color:var(--field);color:var(--bg)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.add{border-style:dashed;color:var(--field)}
+.chip{border:1px solid var(--line);background:var(--sur);border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip:hover{border-color:var(--field)}
+.empty{color:var(--mut);font-size:15px;padding:8px 4px}
+.secttl{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;border-top:3px solid var(--ink);padding-top:12px;font-size:17px}
+.secttl b{font-size:22px}
+.stepnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--field);flex:none}
+.note{font-size:14px;color:var(--mut);margin:6px 0 0}
+.side{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px}
+.pos{border-radius:18px;background:var(--sur);padding:18px;display:flex;flex-direction:column;gap:16px}
+.pos h2{font-size:20px;color:var(--mut);font-weight:600}
+.nw{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(40px,4.4vw,56px);line-height:1;letter-spacing:-.02em}
+.nw.neg{color:var(--bad)}
+.delta{font-size:15px;font-weight:600}
+.delta.up{color:var(--good)}.delta.dn{color:var(--bad)}
+.bal{display:flex;flex-direction:column;gap:10px}
+.bal .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--sur2)}
+.bar i{display:block;height:100%;transition:width .45s ease}
+.bar i+i{box-shadow:inset 2px 0 0 var(--sur)}
+.nwseg{background:repeating-linear-gradient(135deg,var(--good) 0 6px,color-mix(in srgb,var(--good) 75%,#fff) 6px 9px)}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.meters{display:flex;flex-direction:column;gap:12px}
+.mt{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:15px}
+.mt b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{grid-column:1/-1;position:relative;height:10px;border-radius:5px;display:flex;overflow:visible}
+.track span{height:100%}
+.track span:first-child{border-radius:5px 0 0 5px}.track span:last-child{border-radius:0 5px 5px 0}
+.track em{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .45s ease;box-shadow:0 0 0 2px var(--sur)}
+.mt small{grid-column:1/-1;color:var(--mut);font-size:13px}
+.z-bad{color:var(--bad)}.z-ok{color:var(--wheatink)}.z-good{color:var(--good)}
+.mini{display:none}
+.statement{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:8px 24px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sub td{font-weight:700;border-bottom:2px solid var(--ink)}
+tr.grand td{font-weight:700;font-size:17px;border-bottom:3px double var(--ink)}
+tr.hd td{font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:700;padding-top:16px;border-bottom:0}
+td.ind{padding-left:16px}
+.scroll{overflow-x:auto}
+.ratios td:first-child{font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,var(--bg));color:var(--bad)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 22%,var(--bg));color:var(--wheatink)}
+.pill.good{background:color-mix(in srgb,var(--good) 18%,var(--bg));color:var(--good)}
+.exports{display:flex;flex-wrap:wrap;gap:10px}
+dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog.wide{max-width:min(900px,calc(100vw - 24px));width:100%;padding:20px}
+.imp textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.4 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.drop.over{border-color:var(--field);background:color-mix(in srgb,var(--field) 8%,var(--bg))}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:12px 0}
+.prev{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.prev table{font-size:13px}.prev th{position:sticky;top:0;background:var(--sur)}
+.impbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.or{color:var(--mut);font-size:14px;text-align:center;margin:10px 0}
+dialog h3{font-size:24px;margin-bottom:8px}
+dialog .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(calc(100% + 40px));visibility:hidden;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:50;transition:transform .25s ease;max-width:calc(100vw - 32px);font-size:15px}
+.toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
+.toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:8px;padding:6px 12px;min-height:36px;font-weight:700}
+.warn{border-left:4px solid var(--bad);background:color-mix(in srgb,var(--bad) 8%,var(--bg));padding:10px 14px;border-radius:8px;font-size:15px}
+@media (max-width:1180px){
+.app{grid-template-columns:minmax(0,1fr) 300px}
+.rail{grid-column:1/-1;position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px;scroll-snap-type:x proximity}
+.rail button{flex:none;grid-template-columns:28px auto;min-height:48px;scroll-snap-align:start}
+.rail button small{display:none}
+.rail button b{grid-row:auto;width:28px;height:28px}
+.k-qty{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}
+.k-qty .w{grid-column:1/-2}
+.k-eq{grid-template-columns:repeat(3,minmax(0,1fr));position:relative}
+.k-eq .w{grid-column:span 2}
+.k-eq .w:first-child{grid-column:1/-1;margin-right:52px}
+.k-eq .del{position:absolute;right:4px;top:30px}
+}
+@media (max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);padding-top:0}
+.side{display:none}
+.side.show{display:flex;position:static}
+.mini{display:flex;position:sticky;top:0;z-index:20;margin:0 calc(-1*max(3vw,16px));padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mut)}
+.mini b{display:block;color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini button{margin-left:auto}
+.rail{order:-2;margin-top:16px}
+.side.show{order:-1}
+.statement{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+.k-val,.k-loan{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+.k-val .w,.k-loan .w{grid-column:1/-2}
+.k-qty{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+.k-eq{grid-template-columns:repeat(2,minmax(0,1fr))}
+.k-eq .w{grid-column:1/-1}
+.k-term{grid-template-columns:repeat(2,minmax(0,1fr)) 44px}
+.k-term .w{grid-column:1/3}
+.k-term .del{grid-column:3}
+.k-cash,.k-pay{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 44px}
+.grid2{grid-template-columns:minmax(0,1fr)}
+.brand p{display:none}
+.sheetbtn{max-width:100%}
+.topact{width:100%;justify-content:space-between}
+table{font-size:14px}
+th,td{padding:6px 4px}
+.cathead h3{font-size:20px}
+}
+@media (prefers-reduced-motion:reduce){.bar i,.track em,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="toprow">
+    <div class="brand">
+      <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect x="2" y="2" width="40" height="40" rx="10" fill="#e3a92b"/><path d="M9 33h26" stroke="#174a2d" stroke-width="3" stroke-linecap="round"/><path d="M13 33V21l9-7 9 7v12" fill="#174a2d"/><path d="M19 33v-6h6v6" fill="#e3a92b"/><path d="M22 14v-4M18 12l4 2 4-2" stroke="#174a2d" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      <div><h1>Farm Balance Sheet Builder</h1><p>For young and beginning farmers and ranchers</p></div>
+    </div>
+    <div class="topact">
+      <div class="status" id="status"><i></i><span>Ready</span></div>
+      <button class="sheetbtn" id="sheetbtn" aria-haspopup="true" aria-expanded="false"><span id="sheetname">Balance sheet</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+    </div>
+  </div>
+  <div class="menu" id="menu" role="menu"></div>
+  <svg class="hills" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34V22C120 8 220 6 340 16S560 30 700 18 960 2 1080 12 1200 20 1200 20V34Z" fill="#1d5a37"/><path d="M0 34V28C160 18 300 20 460 26S760 30 900 24 1120 18 1200 24V34Z" fill="var(--bg)"/></svg>
+</header>
+
+<div class="app" id="app">
+  <div class="mini" id="mini"></div>
+  <nav class="rail" id="rail" aria-label="Steps"></nav>
+  <main class="main" id="main"></main>
+  <aside class="side" id="side" aria-label="Your financial position"></aside>
+</div>
+
+<dialog id="imp" class="wide"><h3>Import equipment schedule</h3><div class="imp" id="impB"></div></dialog>
+<input type="file" id="impFile" accept=".xlsx,.xls,.csv,.txt,.tsv" hidden>
+<dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="acts" id="dlgA"></div></dialog>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Undo</button></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const x=parseFloat(String(v??'').replace(/[$,\s]/g,''));return Number.isFinite(x)?x:0};
+const has=v=>String(v??'').replace(/[$,\s]/g,'')!=='';
+const money=n=>{const r=Math.round(n);return (r<0?'−$':'$')+Math.abs(r).toLocaleString('en-US')};
+const short=n=>{const a=Math.abs(n),s=n<0?'−$':'$';return a>=1e6?s+(a/1e6).toFixed(2)+'M':a>=1e4?s+Math.round(a/1e3)+'K':money(n)};
+const pct=x=>x==null||!Number.isFinite(x)?'—':(x*100).toFixed(1)+'%';
+const rat=x=>x==null||!Number.isFinite(x)?'—':x.toFixed(2);
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dateTxt=s=>{if(!s)return 'no date';const [y,m,d]=s.split('-').map(Number);if(!y)return s;return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+const fmtIn=(v,dp)=>{if(!has(v))return '';const x=num(v);return x.toLocaleString('en-US',dp?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:2})};
+
+/* ---------- balance sheet structure (FFSC / FSA conventions) ---------- */
+const CATS=[
+ {k:'cash',s:'ca',t:'Cash & bank accounts',kind:'cash',ph:'Farm checking',help:['Checking, savings and money market balances on the balance sheet date, farm and personal. Use the bank balance minus checks you have written that have not cleared.']},
+ {k:'invest',s:'ca',t:'Marketable securities & CDs',kind:'val',ph:'12-month CD',help:['Stocks, bonds, mutual funds and CDs you could sell or cash within a year. Cost is what you paid; market is today’s value.']},
+ {k:'hedge',s:'ca',t:'Hedging & margin accounts',kind:'cash',ph:'Brokerage margin account',help:['Cash in commodity brokerage accounts, plus or minus open futures and options positions marked to today’s prices.']},
+ {k:'crops',s:'ca',t:'Crops & feed on hand',kind:'qty',units:['bu','ton','cwt','bale','lb'],ph:'Corn in bin',help:['Grain, hay, silage and feed you own, whether you plan to sell it or feed it. Market value is quantity times today’s local cash price (elevator bid less hauling).','Cost basis: for crops you raised, the cost of growing them; for purchased feed, what you paid. Leave it blank to use market value.','Crops under a CCC loan still go here; list the loan under current liabilities.']},
+ {k:'mktlive',s:'ca',t:'Market livestock',kind:'qty',units:['hd','cwt'],ph:'Steer calves',help:['Animals raised or bought to sell within a year: calves, feeders, finished cattle, market hogs, lambs, broilers.','Value at head times a conservative local price per head, after expected shrink and commission. Purchased feeders: cost is purchase price plus feed and costs so far.']},
+ {k:'supplies',s:'ca',t:'Supplies & prepaid expenses',kind:'val',ph:'Prepaid fertilizer',help:['Fertilizer, seed, chemicals, fuel, vet supplies and parts on hand, plus expenses paid ahead such as prepaid cash rent or insurance premiums. Usually cost and market are both what you paid.']},
+ {k:'growing',s:'ca',t:'Investment in growing crops',kind:'val',ph:'Winter wheat planted',help:['Money already spent on crops in the ground (seed, fertilizer, field work), such as fall-seeded wheat. Value at cost unless you are sure of a higher figure.']},
+ {k:'recv',s:'ca',t:'Accounts & notes receivable',kind:'val',ph:'Grain sale payment due',help:['Money owed to you within 12 months: deferred-payment grain contracts, government program payments, crop insurance indemnities, custom work billed, cattle sold but not paid for.']},
+ {k:'othercur',s:'ca',t:'Other current assets',kind:'val',ph:'Cash value of crop insurance claim',help:['Anything else you expect to turn into cash within 12 months.']},
+
+ {k:'breed',s:'ia',t:'Breeding livestock',kind:'qty',units:['hd'],ph:'Bred cows',help:['Cows, bulls, replacement heifers, ewes, sows, and other animals kept to produce offspring, milk or wool.','Market value: head times a conservative per-head price for that class. Cost basis: what you paid less depreciation taken; raised breeding stock often has a cost basis near zero. Leave blank to use market value.']},
+ {k:'mach',s:'ia',st:'eq',t:'Machinery & equipment',kind:'eq',types:['Tractor','Combine & harvest','Planting & tillage','Sprayer','Hay & forage','Grain handling (portable)','Livestock equipment','Irrigation (movable)','ATV / UTV','Shop & tools','Other'],ph:'Row-crop tractor',help:['List each major piece: tractors, combines and heads, planters, tillage tools, sprayers, balers, mowers and rakes, augers, feed wagons, chutes and panels, ATVs, and shop tools. Small items can be grouped on one line.','Market value is what it would bring at a local auction today. Check recent sale results for the same make, model and year. Cost basis is the book value on your depreciation schedule (purchase price less depreciation taken).','Lenders often ask for year, make, model and serial number on equipment used as collateral, so filling those in now saves a trip later.']},
+ {k:'vehicles',s:'ia',st:'eq',t:'Trucks, trailers & vehicles',kind:'eq',types:['Pickup','Truck / semi','Stock trailer','Grain trailer','Flatbed / equipment trailer','Other'],ph:'Farm pickup',help:['Farm trucks, semis, stock and grain trailers and pickups. Use the VIN as the serial number.','If a vehicle is part personal, list it here or under personal assets, but not both.']},
+ {k:'coop',s:'ia',t:'Co-op stock & other investments',kind:'val',ph:'Co-op patronage equity',help:['Stock and allocated patronage in cooperatives, Farm Credit stock, and investments you could not easily sell within a year.']},
+ {k:'personal',s:'ia',t:'Personal & non-farm assets',kind:'val',ph:'Household goods',help:['Household furnishings, personal vehicles, retirement accounts (IRA, 401k), and the cash value of life insurance. Lenders want to see these too; they count toward your total net worth.']},
+ {k:'otherint',s:'ia',t:'Other intermediate assets',kind:'val',ph:'Irrigation pivot (movable)',help:['Other assets with a 1 to 10 year life that are not land or buildings.']},
+
+ {k:'land',s:'la',t:'Farmland & ranchland',kind:'qty',units:['ac'],ph:'Home quarter, cropland',help:['Land you own (not rented). Market value is acres times a realistic local price per acre, from recent county sales or an appraisal.','Cost basis is what you paid for it, plus improvements that were not depreciated.','Land on a contract for deed: list the full value here and the contract balance under term loans.']},
+ {k:'bldg',s:'la',t:'Buildings & improvements',kind:'val',ph:'Pole barn and corrals',help:['Barns, shops, grain bins, confinement buildings, fences, wells and the farm home if it is a farm asset. Cost basis is book value after depreciation.']},
+ {k:'realestate',s:'la',t:'Other real estate',kind:'val',ph:'Town house or rental property',help:['Your home if it is not part of the farm, rental property, and other non-farm real estate.']},
+ {k:'otherlt',s:'la',t:'Other long-term assets',kind:'val',ph:'Interest in family LLC',help:['Ownership shares in other businesses, notes receivable due after 12 months, and similar long-term holdings.']},
+
+ {k:'opline',s:'cl',t:'Operating loans & lines of credit',kind:'loan',ph:'Bank operating line',help:['The balance owed on operating notes and lines of credit, which are due within the year. Accrued interest is the interest built up since your last payment that you would owe if you paid it off today.']},
+ {k:'ccc',s:'cl',t:'CCC & marketing loans',kind:'loan',ph:'CCC corn loan',help:['Commodity Credit Corporation marketing assistance loans on stored crops. Keep the crop itself in crops on hand.']},
+ {k:'ap',s:'cl',t:'Accounts payable',kind:'pay',ph:'Feed and vet bills',help:['Bills you owe suppliers: feed, seed, fertilizer, vet, fuel, repairs and parts accounts.']},
+ {k:'cards',s:'cl',t:'Credit cards & short-term personal debt',kind:'pay',ph:'Credit card balance',help:['Credit card balances and any personal notes due within 12 months.']},
+ {k:'taxes',s:'cl',t:'Taxes payable',kind:'pay',ph:'Property tax due',help:['Income, self-employment, property and payroll taxes owed but not yet paid.']},
+ {k:'accrued',s:'cl',t:'Other accrued expenses',kind:'pay',ph:'Cash rent due',help:['Expenses you owe that are not billed yet: cash rent due, wages owed to employees, and other accrued items.']}
+];
+const SECS={ca:'Current assets',ia:'Intermediate assets',la:'Long-term assets',cl:'Current liabilities'};
+const STEPS=[
+ {id:'farm',t:'Farm details',d:'Who, when and settings',intro:'Start with the basics. The balance sheet is a snapshot of everything you own and owe on one date, most often December 31 or the day you apply for a loan.'},
+ {id:'ca',t:'Current assets',d:'Cash, inventory, receivables',intro:'Current assets are cash and things you expect to sell, use up or collect within the next 12 months.'},
+ {id:'eq',t:'Machinery & equipment',d:'Equipment schedule',intro:'Your equipment schedule: every tractor, implement, truck and trailer you own. These are intermediate assets, and they are usually a beginning producer\u2019s biggest investment after livestock and land.'},
+ {id:'ia',t:'Other intermediate assets',d:'Breeding stock, co-op, personal',intro:'Other assets that last one to ten years: breeding livestock, co-op stock, and personal property. Machinery and vehicles from the previous step are included in the intermediate total below.'},
+ {id:'la',t:'Long-term assets',d:'Land and buildings',intro:'Long-term assets are land, buildings and other real estate with a useful life of more than ten years.'},
+ {id:'cl',t:'Current liabilities',d:'Due within 12 months',intro:'Current liabilities are debts due within the next 12 months. The current part of your term loans is added from the next step automatically.'},
+ {id:'td',t:'Term loans',d:'Machinery, cattle, land debt',intro:'List each loan that runs longer than a year. The principal due in the next 12 months and accrued interest count as current liabilities; the rest is intermediate debt (loans of 1 to 10 years on machinery, livestock or vehicles) or long-term debt (over 10 years, usually real estate).'},
+ {id:'rev',t:'Review & export',d:'Statement and ratios',intro:'Your finished balance sheet, scored against the Farm Financial Scorecard guidelines lenders use.'}
+];
+const TERMS={int:'Intermediate',lt:'Long-term'};
+/* Farm Financial Scorecard (Center for Farm Financial Management, Univ. of Minnesota) */
+const BENCH={
+ cr:{t:'Current ratio',lo:1.3,hi:2.0,max:3,up:true,f:rat,why:'Current assets ÷ current liabilities. Can you pay this year’s bills from this year’s assets?',zone:'Weak under 1.3, stable 1.3–2.0, strong over 2.0'},
+ wcr:{t:'Working capital ÷ gross revenue',lo:.10,hi:.30,max:.5,up:true,f:pct,why:'Working capital as a share of a year’s gross farm income. Your cushion against a bad year.',zone:'Weak under 10%, stable 10–30%, strong over 30%'},
+ da:{t:'Debt-to-asset',lo:.30,hi:.70,max:1,up:false,f:pct,why:'Total liabilities ÷ total assets. The share of the farm the lenders own.',zone:'Strong under 30%, stable 30–70%, weak over 70%'},
+ ea:{t:'Equity-to-asset',lo:.30,hi:.70,max:1,up:true,f:pct,why:'Net worth ÷ total assets. The share of the farm you own.',zone:'Weak under 30%, stable 30–70%, strong over 70%'},
+ de:{t:'Debt-to-equity',lo:.429,hi:2.33,max:3,up:false,f:rat,why:'Total liabilities ÷ net worth. Dollars borrowed for each dollar you own.',zone:'Strong under 0.43, stable 0.43–2.33, weak over 2.33'}
+};
+const zoneOf=(b,v)=>{if(v==null||!Number.isFinite(v))return null;if(b.up)return v>b.hi?'good':v>=b.lo?'ok':'bad';return v<b.lo?'good':v<=b.hi?'ok':'bad'};
+const ZN={good:'Strong',ok:'Stable',bad:'Weak'};
+
+/* ---------- sheets ---------- */
+const blank=()=>({id:uid(),v:1,updated:0,farm:{name:'',owner:'',date:today(),entity:'Sole proprietor',lender:'',gross:'',priorSel:'',priorNW:'',dt:false,rate:'20'},items:{},term:[]});
+const R=(d,o)=>Object.assign({id:uid(),d},o);
+function sample(){
+ const s=blank();s.sample=true;
+ s.farm={name:'Prairie Creek Farm (example)',owner:'Sam & Jo Rivera',date:today(),entity:'Sole proprietor',lender:'',gross:'285000',priorSel:'',priorNW:'455000',dt:true,rate:'20'};
+ s.items={
+  cash:[R('Farm checking',{m:'18400'}),R('Savings',{m:'6500'})],
+  crops:[R('Corn in bin',{q:'12000',u:'bu',p:'4.10'}),R('Soybeans in storage',{q:'2800',u:'bu',p:'10.20'}),R('Round bales, grass hay',{q:'350',u:'bale',p:'55'})],
+  mktlive:[R('Steer calves, 550 lb',{q:'42',u:'hd',p:'1450',c:'52000'})],
+  supplies:[R('Prepaid fertilizer',{c:'22000',m:'22000'}),R('Prepaid cash rent',{c:'15000',m:'15000'})],
+  recv:[R('Government program payment due',{c:'4200',m:'4200'})],
+  breed:[R('Bred cows',{q:'60',u:'hd',p:'2600',c:'114000'}),R('Bulls',{q:'3',u:'hd',p:'5500',c:'12000'})],
+  mach:[R('Row-crop tractor, 180 hp',{ty:'Tractor',yr:'2014',mk:'Case IH Magnum 180',sn:'',cd:'Good',c:'72000',m:'98000'}),R('8-row planter',{ty:'Planting & tillage',yr:'2011',mk:'Kinze 3600',sn:'',cd:'Good',c:'30000',m:'38000'}),R('Combine with corn and bean heads',{ty:'Combine & harvest',yr:'2009',mk:'John Deere 9670 STS',sn:'',cd:'Fair',c:'95000',m:'115000'}),R('Round baler, mower and rake',{ty:'Hay & forage',yr:'2015',mk:'Various',sn:'',cd:'Good',c:'18000',m:'24000'})],
+  vehicles:[R('Farm pickup',{ty:'Pickup',yr:'2019',mk:'Ford F-250',sn:'',cd:'Good',c:'26000',m:'32000'}),R('Gooseneck stock trailer, 24 ft',{ty:'Stock trailer',yr:'2012',mk:'',sn:'',cd:'Fair',c:'7500',m:'9000'})],
+  coop:[R('Co-op patronage equity',{c:'6800',m:'6800'})],
+  personal:[R('Household goods',{c:'15000',m:'15000'}),R('IRA',{c:'10000',m:'12000'})],
+  land:[R('80 ac pasture, home place',{q:'80',u:'ac',p:'3200',c:'220000'})],
+  bldg:[R('Pole barn and corrals',{c:'38000',m:'45000'}),R('Grain bins',{c:'20000',m:'22000'})],
+  opline:[R('Bank operating line',{r:'8.25',b:'85000',a:'2100'})],
+  ap:[R('Feed and vet bills',{b:'6300'})],
+  taxes:[R('Property tax due',{b:'3400'})]
+ };
+ s.term=[
+  R('FSA microloan',{t:'int',sec:'Machinery',r:'5.5',b:'48000',cp:'9000',a:'1100'}),
+  R('Combine loan',{t:'int',sec:'Combine',r:'7.4',b:'72000',cp:'14000',a:'900'}),
+  R('Cattle note',{t:'int',sec:'Bred cows',r:'6.9',b:'95000',cp:'18000',a:'2200'}),
+  R('Pickup loan',{t:'int',sec:'Pickup',r:'6.2',b:'18000',cp:'6000',a:''}),
+  R('FSA Farm Ownership loan',{t:'lt',sec:'80 ac pasture',r:'4.75',b:'210000',cp:'6500',a:'4800'})
+ ];
+ return s;
+}
+
+/* ---------- calculations ---------- */
+function calc(s,deep=true){
+ const c={sec:{ca:{m:0,c:0},ia:{m:0,c:0},la:{m:0,c:0}},cat:{},clItems:0,clAcc:0,tCur:0,tAcc:0,il:0,ll:0};
+ for(const k of CATS){
+  const rows=s.items[k.k]||[];let m=0,co=0;
+  if(k.s==='cl'){for(const r of rows){m+=num(r.b);co+=num(r.a)}c.cat[k.k]={m,acc:co};c.clItems+=m;c.clAcc+=co;continue}
+  for(const r of rows){const mv=k.kind==='qty'?num(r.q)*num(r.p):num(r.m);m+=mv;co+=k.kind==='cash'||!has(r.c)?mv:num(r.c)}
+  c.cat[k.k]={m,c:co};c.sec[k.s].m+=m;c.sec[k.s].c+=co;
+ }
+ for(const d of s.term){const b=num(d.b),cp=Math.min(num(d.cp),b);c.tCur+=cp;c.tAcc+=num(d.a);if(d.t==='lt')c.ll+=b-cp;else c.il+=b-cp}
+ const rate=s.farm.dt?num(s.farm.rate)/100:0;
+ c.dtCur=Math.max(0,c.sec.ca.m-c.sec.ca.c)*rate;
+ c.dtNon=Math.max(0,(c.sec.ia.m+c.sec.la.m)-(c.sec.ia.c+c.sec.la.c))*rate;
+ c.clBase=c.clItems+c.clAcc+c.tCur+c.tAcc;
+ c.CL=c.clBase+c.dtCur;
+ c.TA=c.sec.ca.m+c.sec.ia.m+c.sec.la.m;c.TAc=c.sec.ca.c+c.sec.ia.c+c.sec.la.c;
+ c.TL=c.CL+c.il+c.ll+c.dtNon;c.TLc=c.clBase+c.il+c.ll;
+ c.NW=c.TA-c.TL;c.NWc=c.TAc-c.TLc;
+ c.WC=c.sec.ca.m-c.CL;
+ const g=num(s.farm.gross);
+ c.r={cr:c.CL>0?c.sec.ca.m/c.CL:null,wcr:g>0?c.WC/g:null,da:c.TA>0?c.TL/c.TA:null,ea:c.TA>0?c.NW/c.TA:null,de:c.NW>0?c.TL/c.NW:null};
+ c.prior=null;
+ if(deep){const p=s.farm.priorSel&&S.sheets[s.farm.priorSel];if(p&&p.id!==s.id)c.prior=calc(p,false).NW;else if(has(s.farm.priorNW))c.prior=num(s.farm.priorNW)}
+ c.chg=c.prior==null?null:c.NW-c.prior;
+ return c;
+}
+
+/* ---------- state & storage ---------- */
+const LS='ybbs.v1';
+let S={sheets:{},cur:null,step:'farm'};
+let db=null,userId=null,dl={save:async({filename,data})=>{const ty=/\.html$/.test(filename)?'text/html':/\.json$/.test(filename)?'application/json':/\.csv$/.test(filename)?'text/csv':'application/octet-stream';const b=data instanceof Blob?data:new Blob([(/\.csv$/.test(filename)?'\ufeff':'')+data],{type:ty+';charset=utf-8'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}},saveT=null,dirty=new Set(),saving=false,undo=null;
+const sheet=()=>S.sheets[S.cur];
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
+function lsSave(){try{const keep={};for(const[k,v]of Object.entries(S.sheets))if(!v.sample)keep[k]=v;localStorage.setItem(LS,JSON.stringify({sheets:keep,cur:S.cur,step:S.step}))}catch(e){}}
+function setStatus(t,busy){const el=$('#status');el.classList.toggle('busy',!!busy);el.lastElementChild.textContent=t}
+function touch(){const s=sheet();s.updated=Date.now();if(s.sample){s.sample=false;renderSampleBar()}dirty.add(s.id);setStatus('Saving…',true);clearTimeout(saveT);saveT=setTimeout(flush,700)}
+async function flush(){
+ lsSave();
+ if(!db||!userId){setStatus('Saved on this device');return}
+ if(saving){clearTimeout(saveT);saveT=setTimeout(flush,400);return}
+ saving=true;const ids=[...dirty];dirty.clear();
+ try{for(const id of ids){const s=S.sheets[id];if(s&&!s.sample)await db.collection('data/users/'+userId).doc(id).set(JSON.parse(JSON.stringify(s)))}setStatus('Saved to your account')}
+ catch(e){ids.forEach(i=>dirty.add(i));setStatus('Saved on this device only')}
+ saving=false;
+}
+async function removeRemote(id){if(db&&userId){try{await db.collection('data/users/'+userId).doc(id).delete()}catch(e){}}}
+
+/* ---------- rendering ---------- */
+const lbl=(t,inner,cls='')=>`<label class="f ${cls}">${t}${inner}</label>`;
+const inp=(r,cat,f,ph='',right=true,mode='decimal')=>`<input id="f-${r.id}-${f}" data-cat="${cat}" data-id="${r.id}" data-f="${f}" value="${esc(f==='d'||f==='sec'||f==='mk'||f==='sn'||f==='yr'?(r[f]??''):fmtIn(r[f],f==='p'))}" placeholder="${esc(ph)}" ${right?`class="r" inputmode="${mode}"`:''} autocomplete="off">`;
+function rowHTML(k,r){
+ const del=`<button class="del" data-del="${k.k}" data-id="${r.id}" aria-label="Remove line">×</button>`;
+ const d=lbl('Description',inp(r,k.k,'d',k.ph,false),'w');
+ if(k.kind==='cash')return `<div class="row k-cash">${d}${lbl('Amount',inp(r,k.k,'m','0'))}${del}</div>`;
+ if(k.kind==='eq'){const ty=['',...k.types].map(x=>`<option value="${esc(x)}"${x===(r.ty||'')?' selected':''}>${x||'Choose\u2026'}</option>`).join('');const cd=['','Excellent','Good','Fair','Poor'].map(x=>`<option value="${x}"${x===(r.cd||'')?' selected':''}>${x||'\u2014'}</option>`).join('');
+  return `<div class="row k-eq">${lbl('Item',inp(r,k.k,'d',k.ph,false),'w')}${lbl('Type',`<select id="f-${r.id}-ty" data-cat="${k.k}" data-id="${r.id}" data-f="ty">${ty}</select>`)}${lbl('Year',inp(r,k.k,'yr','2015',true,'numeric'))}${lbl('Condition',`<select id="f-${r.id}-cd" data-cat="${k.k}" data-id="${r.id}" data-f="cd">${cd}</select>`)}${del}${lbl('Make & model',inp(r,k.k,'mk','Make, model',false),'w')}${lbl('Serial # / VIN',inp(r,k.k,'sn','Optional',false))}${lbl('Cost basis',inp(r,k.k,'c','= market'))}${lbl('Market value',inp(r,k.k,'m','0'))}</div>`}
+ if(k.kind==='val')return `<div class="row k-val">${d}${lbl('Cost basis',inp(r,k.k,'c','= market'))}${lbl('Market value',inp(r,k.k,'m','0'))}${del}</div>`;
+ if(k.kind==='qty'){const u=k.units.map(x=>`<option${x===r.u?' selected':''}>${x}</option>`).join('');
+  return `<div class="row k-qty">${d}${lbl('Quantity',inp(r,k.k,'q','0'))}${lbl('Unit',`<select id="f-${r.id}-u" data-cat="${k.k}" data-id="${r.id}" data-f="u">${u}</select>`)}${lbl('Price / unit',inp(r,k.k,'p','0.00'))}${lbl('Market value',`<div class="calc" id="mv-${r.id}">${money(num(r.q)*num(r.p))}</div>`)}${lbl('Cost basis (total)',inp(r,k.k,'c','= market'))}${del}</div>`}
+ if(k.kind==='loan')return `<div class="row k-loan">${lbl('Lender / description',inp(r,k.k,'d',k.ph,false),'w')}${lbl('Rate %',inp(r,k.k,'r','0.0'))}${lbl('Balance owed',inp(r,k.k,'b','0'))}${lbl('Accrued interest',inp(r,k.k,'a','0'))}${del}</div>`;
+ return `<div class="row k-pay">${d}${lbl('Amount owed',inp(r,k.k,'b','0'))}${del}</div>`;
+}
+function termHTML(r){
+ const opts=Object.entries(TERMS).map(([v,t])=>`<option value="${v}"${v===r.t?' selected':''}>${t}</option>`).join('');
+ return `<div class="row k-term">${lbl('Lender / loan',inp(r,'term','d','FSA Farm Ownership loan',false),'w')}${lbl('Type',`<select id="f-${r.id}-t" data-cat="term" data-id="${r.id}" data-f="t">${opts}</select>`)}${lbl('Secured by',inp(r,'term','sec','Land, cattle…',false))}${lbl('Rate %',inp(r,'term','r','0.0'))}${lbl('Total balance',inp(r,'term','b','0'))}${lbl('Principal due in 12 mo',inp(r,'term','cp','0'))}${lbl('Accrued interest',inp(r,'term','a','0'))}<button class="del" data-del="term" data-id="${r.id}" aria-label="Remove loan">×</button></div>`;
+}
+function catHTML(k,c){
+ const rows=sheet().items[k.k]||[];const liab=k.s==='cl';const t=c.cat[k.k];
+ const sub=liab?(t.acc?`+ ${money(t.acc)} interest`:''):(t.c!==t.m?`cost ${money(t.c)}`:'');
+ return `<section class="cat" id="cat-${k.k}"><div class="cathead"><div><h3>${k.t}</h3></div><div style="display:flex;gap:12px;align-items:center"><div style="text-align:right"><div class="tot amt" id="ct-${k.k}">${money(t.m)}</div><div class="sub amt" id="cs-${k.k}">${sub}</div></div><button class="helpbtn" data-help="${k.k}" aria-expanded="false" aria-label="How to fill in ${esc(k.t)}">?</button></div></div>
+ <div class="help" id="h-${k.k}">${k.help.map(p=>`<p>${p}</p>`).join('')}</div>
+ <div class="rows" id="rows-${k.k}">${rows.length?rows.map(r=>rowHTML(k,r)).join(''):`<div class="empty">Nothing here yet. Add a line if this applies to you, or skip it.</div>`}</div>
+ <div class="addrow"><button class="btn add" data-add="${k.k}">+ Add ${liab?'debt':'line'}</button></div></section>`;
+}
+const stepOf=k=>k.st||k.s;
+function stepTotals(id,c){
+ if(id==='eq'||id==='ia'){let m=0,co=0;for(const k of CATS)if(stepOf(k)===id){m+=c.cat[k.k].m;co+=c.cat[k.k].c}return {m,c:co}}
+ if(id==='ca'||id==='ia'||id==='la')return {m:c.sec[id].m,c:c.sec[id].c};
+ if(id==='cl')return {m:c.CL};
+ if(id==='td')return {m:c.tCur+c.il+c.ll};
+ if(id==='rev')return {m:c.NW};return null;
+}
+function renderRail(c){
+ const s=sheet();
+ $('#rail').innerHTML=STEPS.map((st,i)=>{
+  const t=stepTotals(st.id,c);
+  const filled=st.id==='farm'?!!s.farm.name:st.id==='td'?s.term.length>0:st.id==='rev'?false:CATS.some(k=>stepOf(k)===st.id&&(s.items[k.k]||[]).length);
+  const sm=st.id==='farm'?(s.farm.name?esc(s.farm.name):st.d):st.id==='rev'?'Net worth '+short(c.NW):t?short(t.m):st.d;
+  return `<button data-step="${st.id}" class="${S.step===st.id?'on':''} ${filled?'done':''}" ${S.step===st.id?'aria-current="step"':''}><b>${filled&&S.step!==st.id?'✓':i+1}</b><span>${st.t}</span><small id="rs-${st.id}">${sm}</small></button>`}).join('');
+}
+function renderSampleBar(){const b=$('#samplebar');if(b&&!sheet().sample)b.remove()}
+function renderMain(){
+ const s=sheet(),c=calc(s),st=STEPS.find(x=>x.id===S.step),i=STEPS.indexOf(st);
+ let h=`<div class="intro"><h2>${st.t}</h2><p>${st.intro}</p></div>`;
+ if(s.sample)h+=`<div class="sample" id="samplebar"><span>You’re looking at an example farm. Explore it, edit it, or start your own.</span><button class="btn pri" data-act="newblank">Start my own balance sheet</button></div>`;
+ if(S.step==='farm'){
+  const others=Object.values(S.sheets).filter(x=>x.id!==s.id&&!x.sample);
+  const fld=(f,t,ph,extra='')=>lbl(t,`<input id="farm-${f}" data-farm="${f}" value="${esc(f==='gross'||f==='priorNW'?fmtIn(s.farm[f]):s.farm[f])}" placeholder="${esc(ph)}" ${extra} autocomplete="off">`);
+  h+=`<div class="panel"><div class="grid2">
+  ${fld('name','Farm or ranch name','Prairie Creek Farm')}
+  ${fld('owner','Owner(s)','Your name(s)')}
+  ${lbl('Balance sheet date',`<input type="date" id="farm-date" data-farm="date" value="${esc(s.farm.date)}">`)}
+  ${lbl('Business type',`<select id="farm-entity" data-farm="entity">${['Sole proprietor','Partnership','LLC','Corporation','Family / joint operation'].map(o=>`<option${o===s.farm.entity?' selected':''}>${o}</option>`).join('')}</select>`)}
+  ${fld('lender','Prepared for (lender, optional)','e.g., FSA county office')}
+  ${fld('gross','Gross farm revenue, last 12 months','0','class="r" inputmode="decimal"')}
+  </div><p class="note">Gross revenue is only used for the working-capital-to-revenue ratio.</p></div>
+  <div class="panel"><h3 style="font-size:22px;margin-bottom:10px">Compare with last year</h3><div class="grid2">
+  ${lbl('Earlier balance sheet',`<select id="farm-priorSel" data-farm="priorSel"><option value="">Type it in instead</option>${others.map(o=>`<option value="${o.id}"${o.id===s.farm.priorSel?' selected':''}>${esc(o.farm.name||'Untitled')} · ${dateTxt(o.farm.date)}</option>`).join('')}</select>`)}
+  ${s.farm.priorSel&&S.sheets[s.farm.priorSel]?`<div class="note" style="align-self:end">Prior net worth: <b class="amt">${money(calc(S.sheets[s.farm.priorSel],false).NW)}</b></div>`:fld('priorNW','Last year’s net worth (market)','0','class="r" inputmode="decimal"')}
+  </div><p class="note">Change in net worth is one of the first things a lender looks at.${others.length?'':' Once you save more than one balance sheet you can pick last year’s here.'}</p></div>
+  <div class="panel"><h3 style="font-size:22px;margin-bottom:10px">Deferred taxes</h3>
+  <label class="check"><input type="checkbox" id="farm-dt" data-farm="dt"${s.farm.dt?' checked':''}><span>Include deferred taxes on the market-value balance sheet (recommended by the Farm Financial Standards Council)</span></label>
+  <div class="grid2" style="margin-top:12px">${fld('rate','Combined tax rate %','20','class="r" inputmode="decimal"')}<div class="note" style="align-self:end">If you sold everything at market value you would owe tax on the gain over cost. This estimates that tax so your market net worth isn’t overstated.</div></div></div>`;
+ }else if(S.step==='td'){
+  h+=`<section class="cat"><div class="cathead"><h3>Term loans</h3><div class="tot amt" id="ct-term">${money(c.tCur+c.il+c.ll)}</div></div>
+  <div class="rows" id="rows-term">${s.term.length?s.term.map(termHTML).join(''):`<div class="empty">No term loans yet. Equipment notes, cattle notes, FSA loans, mortgages and contracts for deed go here.</div>`}</div>
+  <div class="addrow"><button class="btn add" data-add="term">+ Add loan</button></div></section>
+  <div class="panel" id="tdsplit"></div>`;
+ }else if(S.step==='rev'){
+  h+=reviewHTML(s,c);
+ }else{
+  if(S.step==='eq')h+=`<div class="panel" id="eqsum"></div><div class="impbar"><button class="btn pri" data-act="import">Import equipment schedule</button><button class="btn" data-act="template">${dl?'Download':'Copy'} a blank template</button><span class="note" style="margin:0">Excel, CSV, or rows pasted from a spreadsheet or depreciation report</span></div>`;
+  h+=CATS.filter(k=>stepOf(k)===S.step).map(k=>catHTML(k,c)).join('');
+  h+=`<div class="secttl" id="secttl"></div>`;
+ }
+ h+=`<div class="stepnav">${i>0?`<button class="btn" data-step="${STEPS[i-1].id}">← ${STEPS[i-1].t}</button>`:'<span></span>'}${i<STEPS.length-1?`<button class="btn pri" data-step="${STEPS[i+1].id}">${STEPS[i+1].t} →</button>`:''}</div>`;
+ $('#main').innerHTML=h;
+ $('#side').classList.toggle('show',S.step==='rev');
+ live();
+}
+function sideHTML(s,c){
+ const T=Math.max(c.TA,c.TL,1);
+ const w=v=>(Math.max(0,v)/T*100).toFixed(2)+'%';
+ const segA=[['Current',c.sec.ca.m,'var(--ca)'],['Intermediate',c.sec.ia.m,'var(--ia)'],['Long-term',c.sec.la.m,'var(--la)']];
+ const segL=[['Current debt',c.CL,'var(--cl)'],['Intermediate debt',c.il,'var(--il)'],['Long-term debt',c.ll,'var(--ll)'],['Deferred tax',c.dtNon,'var(--dt)']];
+ const chg=c.chg==null?'<span class="note">Add last year’s net worth to see the change</span>':`<span class="delta ${c.chg>=0?'up':'dn'}">${c.chg>=0?'▲':'▼'} ${money(Math.abs(c.chg))} since last year${c.prior>0?` (${(c.chg/Math.abs(c.prior)*100).toFixed(1)}%)`:''}</span>`;
+ const meters=['cr','da','wcr'].map(key=>{const b=BENCH[key],v=c.r[key],z=zoneOf(b,v);
+  const lo=b.lo/b.max*100,hi=b.hi/b.max*100;const zs=b.up?['bad','ok','good']:['good','ok','bad'];
+  const pos=v==null?null:Math.max(0,Math.min(100,v/b.max*100));
+  return `<div class="mt"><span>${b.t}</span><b class="${z?'z-'+z:''}">${b.f(v)}${z?' · '+ZN[z]:''}</b><div class="track" aria-hidden="true"><span style="width:${lo}%;background:color-mix(in srgb,var(--${zs[0]}) 55%,var(--sur))"></span><span style="width:${hi-lo}%;background:color-mix(in srgb,var(--${zs[1]}) 55%,var(--sur))"></span><span style="width:${100-hi}%;background:color-mix(in srgb,var(--${zs[2]}) 55%,var(--sur))"></span>${pos==null?'':`<em style="left:${pos}%"></em>`}</div>${v==null?`<small>${key==='wcr'?'Enter gross revenue in Farm details':key==='cr'?'Add current liabilities to score this':'Add assets to score this'}</small>`:''}</div>`}).join('');
+ return `<div class="pos"><div><h2>Net worth, market value</h2><div class="nw amt ${c.NW<0?'neg':''}">${money(c.NW)}</div>${chg}</div>
+ <div class="bal"><div><div class="lab"><span>What you own</span><span class="amt">${money(c.TA)}</span></div><div class="bar">${segA.map(x=>`<i style="width:${w(x[1])};background:${x[2]}" title="${x[0]} ${money(x[1])}"></i>`).join('')}</div></div>
+ <div><div class="lab"><span>What you owe + your equity</span><span class="amt">${money(c.TL+Math.max(0,c.NW))}</span></div><div class="bar">${segL.map(x=>`<i style="width:${w(x[1])};background:${x[2]}" title="${x[0]} ${money(x[1])}"></i>`).join('')}<i class="nwseg" style="width:${w(c.NW)}" title="Net worth ${money(c.NW)}"></i></div></div>
+ <div class="legend">${segA.map(x=>`<span style="--c:${x[2]}">${x[0]} assets</span>`).join('')}${segL.filter(x=>x[1]>0).map(x=>`<span style="--c:${x[2]}">${x[0]}</span>`).join('')}<span style="--c:var(--good)">Net worth</span></div></div>
+ <div class="meters">${meters}</div>
+ <div class="mt"><span>Working capital</span><b class="${c.WC<0?'z-bad':''}">${money(c.WC)}</b></div></div>`;
+}
+function live(){
+ const s=sheet(),c=calc(s);
+ $('#side').innerHTML=sideHTML(s,c);
+ const z=zoneOf(BENCH.cr,c.r.cr),zd=zoneOf(BENCH.da,c.r.da);
+ $('#mini').innerHTML=`<div>Net worth<b class="${c.NW<0?'z-bad':''}">${money(c.NW)}</b></div><div>Current ratio<b class="${z?'z-'+z:''}">${rat(c.r.cr)}</b></div><div>Debt-to-asset<b class="${zd?'z-'+zd:''}">${pct(c.r.da)}</b></div>${S.step!=='rev'?'<button class="chip" data-step="rev">Full summary</button>':''}`;
+ renderRail(c);
+ for(const k of CATS){const el=document.getElementById('ct-'+k.k);if(!el)continue;const t=c.cat[k.k];el.textContent=money(t.m);
+  document.getElementById('cs-'+k.k).textContent=k.s==='cl'?(t.acc?`+ ${money(t.acc)} interest`:''):(t.c!==t.m?`cost ${money(t.c)}`:'')}
+ const st=$('#secttl');
+ if(st){if(S.step==='cl')st.innerHTML=`<span>Listed above <b class="amt">${money(c.clItems+c.clAcc)}</b></span><span>+ from term loans <b class="amt">${money(c.tCur+c.tAcc)}</b></span>${c.dtCur?`<span>+ deferred tax <b class="amt">${money(c.dtCur)}</b></span>`:''}<span>Total current liabilities <b class="amt">${money(c.CL)}</b></span>`;
+  else if(S.step==='eq'){const x=stepTotals('eq',c);st.innerHTML=`<span>Total machinery & equipment</span><span>Cost <b class="amt">${money(x.c)}</b></span><span>Market <b class="amt">${money(x.m)}</b></span>`}
+  else{const x=c.sec[S.step];st.innerHTML=`<span>Total ${SECS[S.step].toLowerCase()}${S.step==='ia'?' (with equipment)':''}</span><span>Cost <b class="amt">${money(x.c)}</b></span><span>Market <b class="amt">${money(x.m)}</b></span>`}}
+ const eqs=$('#eqsum');if(eqs)eqs.innerHTML=eqSummary(s,c);
+ const ct=$('#ct-term');if(ct)ct.textContent=money(c.tCur+c.il+c.ll);
+ const sp=$('#tdsplit');
+ if(sp)sp.innerHTML=`<h3 style="font-size:22px;margin-bottom:8px">How your loans land on the balance sheet</h3><div class="scroll"><table><thead><tr><th>Goes to</th><th class="n">Amount</th></tr></thead><tbody>
+ <tr><td>Current liabilities: principal due in 12 months</td><td class="n">${money(c.tCur)}</td></tr><tr><td>Current liabilities: accrued interest</td><td class="n">${money(c.tAcc)}</td></tr>
+ <tr><td>Intermediate liabilities (rest of 1–10 yr loans)</td><td class="n">${money(c.il)}</td></tr><tr><td>Long-term liabilities (rest of real estate loans)</td><td class="n">${money(c.ll)}</td></tr></tbody></table></div>
+ ${s.term.some(d=>num(d.cp)>num(d.b))?'<p class="warn">One loan shows more principal due this year than its total balance. Only the balance is counted.</p>':''}`;
+}
+
+function eqItems(s){return CATS.filter(k=>k.kind==='eq').flatMap(k=>(s.items[k.k]||[]).map(r=>({k,r,m:num(r.m),c:has(r.c)?num(r.c):num(r.m)})))}
+function eqSummary(s,c){
+ const it=eqItems(s),T=stepTotals('eq',c),by={};
+ for(const x of it){const t=x.r.ty||'Not set';by[t]=(by[t]||0)+x.m}
+ const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...rows.map(r=>r[1]));
+ const yrs=it.map(x=>num(x.r.yr)).filter(y=>y>1900);const now=new Date().getFullYear();
+ const age=yrs.length?Math.round(yrs.reduce((a,y)=>a+(now-y),0)/yrs.length):null;
+ const share=c.TA>0?T.m/c.TA:0;
+ return `<div class="eqsum"><div><div class="figs"><div>Pieces<b>${it.length}</b></div><div>Market value<b>${short(T.m)}</b></div><div>Average age<b>${age==null?'\u2014':age+' yr'}</b></div></div>
+ <p class="note">Equipment is ${pct(share)} of your total assets. Market value is ${money(T.m-T.c)} ${T.m>=T.c?'above':'below'} its book value.</p></div>
+ <div>${rows.length?rows.map(([t,v])=>`<div class="hb"><span>${esc(t)}</span><i style="width:${(v/mx*100).toFixed(1)}%"></i><b>${short(v)}</b></div>`).join(''):'<p class="empty">Add your first piece of equipment below to see it broken down by type.</p>'}</div></div>`;
+}
+/* ---------- review / statement ---------- */
+function stmtRows(s,c,detail){
+ const L=[];const line=(t,co,m,cls='')=>L.push({t,co,m,cls});
+ const sec=(key,title)=>{line(title,null,null,'hd');for(const k of CATS.filter(x=>x.s===key)){const t=c.cat[k.k];const rows=s.items[k.k]||[];if(!rows.length)continue;line(k.t,t.c,t.m,'ind');
+   if(detail)for(const r of rows){const mv=k.kind==='qty'?num(r.q)*num(r.p):num(r.m);const cv=k.kind==='cash'||!has(r.c)?mv:num(r.c);line('    '+(r.d||'(no description)')+(k.kind==='qty'?` — ${fmtIn(r.q)} ${r.u} @ $${fmtIn(r.p,true)}`:k.kind==='eq'&&(r.yr||r.mk)?` — ${[r.yr,r.mk].filter(Boolean).join(' ')}`:''),cv,mv,'det')}}
+  line('Total '+SECS[key].toLowerCase(),c.sec[key].c,c.sec[key].m,'sub')};
+ const A=[];sec('ca','Current assets');sec('ia','Intermediate assets');sec('la','Long-term assets');line('Total assets',c.TAc,c.TA,'grand');A.push(...L.splice(0));
+ line('Current liabilities',null,null,'hd');
+ for(const k of CATS.filter(x=>x.s==='cl')){const t=c.cat[k.k];if(!(s.items[k.k]||[]).length)continue;line(k.t,t.m,t.m,'ind');if(detail)for(const r of s.items[k.k])line('    '+(r.d||'(no description)'),num(r.b),num(r.b),'det')}
+ if(c.clAcc+c.tAcc)line('Accrued interest',c.clAcc+c.tAcc,c.clAcc+c.tAcc,'ind');
+ if(c.tCur)line('Current portion of term debt',c.tCur,c.tCur,'ind');
+ if(c.dtCur)line('Current deferred taxes',0,c.dtCur,'ind');
+ line('Total current liabilities',c.clBase,c.CL,'sub');
+ line('Intermediate liabilities',null,null,'hd');
+ for(const d of s.term.filter(d=>d.t!=='lt'))line(d.d||'Loan',num(d.b)-Math.min(num(d.cp),num(d.b)),num(d.b)-Math.min(num(d.cp),num(d.b)),'ind');
+ line('Total intermediate liabilities',c.il,c.il,'sub');
+ line('Long-term liabilities',null,null,'hd');
+ for(const d of s.term.filter(d=>d.t==='lt'))line(d.d||'Loan',num(d.b)-Math.min(num(d.cp),num(d.b)),num(d.b)-Math.min(num(d.cp),num(d.b)),'ind');
+ if(c.dtNon)line('Noncurrent deferred taxes',0,c.dtNon,'ind');
+ line('Total long-term liabilities',c.ll,c.ll+c.dtNon,'sub');
+ line('Total liabilities',c.TLc,c.TL,'grand');
+ line('Net worth',c.NWc,c.NW,'grand');
+ const B=L.splice(0);return {A,B};
+}
+const tbl=(rows,head)=>`<div class="scroll"><table><thead><tr><th>${head}</th><th class="n">Cost</th><th class="n">Market</th></tr></thead><tbody>${rows.map(r=>r.cls==='hd'?`<tr class="hd"><td colspan="3">${esc(r.t)}</td></tr>`:`<tr class="${r.cls==='ind'?'':r.cls}"><td class="${r.cls==='ind'?'ind':''}">${esc(r.t)}</td><td class="n">${money(r.co)}</td><td class="n">${money(r.m)}</td></tr>`).join('')}</tbody></table></div>`;
+function ratioRows(c){return Object.entries(BENCH).map(([k,b])=>{const v=c.r[k],z=zoneOf(b,v);return `<tr><td>${b.t}</td><td class="n">${b.f(v)}</td><td>${z?`<span class="pill ${z}">${ZN[z]}</span>`:'<span class="note">needs data</span>'}</td><td>${b.why}<br><span class="note">${b.zone}</span></td></tr>`}).join('')}
+function reviewHTML(s,c){
+ const {A,B}=stmtRows(s,c,false);
+ const issues=[];
+ if(!s.farm.name)issues.push('Add your farm or ranch name in Farm details.');
+ if(c.NW<0)issues.push('Liabilities are larger than assets. Double-check that every asset is listed and loan balances are current.');
+ if(s.term.some(d=>has(d.b)&&!has(d.cp)))issues.push('Some term loans have no principal due in the next 12 months. Most lenders expect this split.');
+ if(c.TA===0)issues.push('No assets entered yet.');
+ return `${issues.length?`<div class="warn">${issues.map(esc).join('<br>')}</div>`:''}
+ <div class="panel"><h3 style="font-size:24px">${esc(s.farm.name||'Untitled farm')}</h3><p class="note" style="margin-top:2px">Balance sheet as of ${esc(dateTxt(s.farm.date))}${s.farm.owner?' · '+esc(s.farm.owner):''}${s.farm.entity?' · '+esc(s.farm.entity):''}</p>
+ <div class="statement" style="margin-top:12px"><div>${tbl(A,'Assets')}</div><div>${tbl(B,'Liabilities & net worth')}</div></div>
+ <p class="note">Valuation equity (market net worth minus cost net worth): <b class="amt">${money(c.NW-c.NWc)}</b>. Working capital: <b class="amt">${money(c.WC)}</b>.${c.chg!=null?` Change in net worth: <b class="amt">${money(c.chg)}</b>.`:''}</p></div>
+ <div class="panel"><h3 style="font-size:24px;margin-bottom:6px">Ratios lenders check</h3><div class="scroll"><table class="ratios"><thead><tr><th>Measure</th><th class="n">Yours</th><th>Rating</th><th>What it means</th></tr></thead><tbody>${ratioRows(c)}</tbody></table></div>
+ <p class="note">Ratings follow the Farm Financial Scorecard from the University of Minnesota Center for Farm Financial Management, based on market values. They are a guide, not a lending decision.</p></div>
+ <div class="panel"><h3 style="font-size:24px;margin-bottom:10px">Save, print & share</h3><div class="exports">
+ <button class="btn pri" ${dl?'':'hidden'} data-act="print">Download printable statement</button>
+ <button class="btn" data-act="csv" ${dl?'':'hidden'}>Download CSV (Excel)</button>
+ <button class="btn" data-act="copycsv">Copy as spreadsheet rows</button>
+ <button class="btn" data-act="copysum">Copy summary</button>
+ <button class="btn" data-act="backup" ${dl?'':'hidden'}>Download backup</button>
+ <button class="btn" data-act="restore">Restore from backup</button></div>
+ <p class="note">The printable statement opens in any browser; print it or save as PDF from there. It lists every line item with a signature line for your lender.</p></div>`;
+}
+function csvOf(s){
+ const c=calc(s);const q=v=>{const t=typeof v==='number'?String(Math.round(v*100)/100):String(v??'');return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const out=[['Balance sheet',s.farm.name],['As of',s.farm.date],['Owner',s.farm.owner],[],['Section','Category','Description','Quantity','Unit','Price','Cost basis','Market value','Type','Year','Make & model','Serial / VIN','Condition']];
+ for(const k of CATS){for(const r of s.items[k.k]||[]){
+  if(k.s==='cl')out.push([SECS.cl,k.t,r.d,'','','',num(r.b)+num(r.a),num(r.b)+num(r.a)]);
+  else{const mv=k.kind==='qty'?num(r.q)*num(r.p):num(r.m);out.push([SECS[k.s],k.t,r.d,k.kind==='qty'?num(r.q):'',k.kind==='qty'?r.u:'',k.kind==='qty'?num(r.p):'',k.kind==='cash'||!has(r.c)?mv:num(r.c),mv,...(k.kind==='eq'?[r.ty||'',r.yr||'',r.mk||'',r.sn||'',r.cd||'']:[])])}}}
+ for(const d of s.term){const b=num(d.b),cp=Math.min(num(d.cp),b);out.push([SECS.cl,'Current portion of term debt',d.d,'','','',cp,cp]);if(num(d.a))out.push([SECS.cl,'Accrued interest',d.d,'','','',num(d.a),num(d.a)]);out.push([d.t==='lt'?'Long-term liabilities':'Intermediate liabilities','Term debt',d.d,'','','',b-cp,b-cp])}
+ if(c.dtCur)out.push([SECS.cl,'Deferred taxes','Current','','','',0,Math.round(c.dtCur)]);
+ if(c.dtNon)out.push(['Long-term liabilities','Deferred taxes','Noncurrent','','','',0,Math.round(c.dtNon)]);
+ out.push([],['Totals','','','','','','Cost','Market'],['Total assets','','','','','',c.TAc,c.TA],['Total liabilities','','','','','',Math.round(c.TLc),Math.round(c.TL)],['Net worth','','','','','',Math.round(c.NWc),Math.round(c.NW)],[]);
+ for(const[k,b]of Object.entries(BENCH))out.push([b.t,b.f(c.r[k])]);
+ return out.map(r=>r.map(q).join(',')).join('\n');
+}
+function printable(s){
+ const c=calc(s),{A,B}=stmtRows(s,c,true);
+ const t=(rows,h)=>`<table><thead><tr><th>${h}</th><th class=n>Cost</th><th class=n>Market</th></tr></thead><tbody>${rows.map(r=>r.cls==='hd'?`<tr class=hd><td colspan=3>${esc(r.t)}</td></tr>`:`<tr class="${r.cls}"><td>${esc(r.t).replace(/^ {4}/,'')}</td><td class=n>${money(r.co)}</td><td class=n>${money(r.m)}</td></tr>`).join('')}</tbody></table>`;
+ return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(s.farm.name||'Farm')} balance sheet ${esc(s.farm.date)}</title><style>
+body{font:13px/1.4 Arial,Helvetica,sans-serif;color:#111;margin:32px;max-width:1000px}h1{font-size:24px;margin:0}p{margin:4px 0}.g{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px}
+table{border-collapse:collapse;width:100%}th,td{padding:3px 4px;border-bottom:1px solid #ddd;text-align:left}th{font-size:11px;color:#555}.n{text-align:right;white-space:nowrap}
+tr.hd td{font-weight:bold;font-size:14px;padding-top:12px;border:0}tr.det td{color:#444;font-size:12px}tr.det td:first-child{padding-left:18px}tr.ind td:first-child{padding-left:8px}tr.sub td{font-weight:bold;border-bottom:1.5px solid #111}tr.grand td{font-weight:bold;border-bottom:3px double #111}
+.r td{border:1px solid #ccc}.sig{display:flex;gap:40px;margin-top:40px}.sig div{flex:1;border-top:1px solid #111;padding-top:4px;font-size:11px}@media print{body{margin:12mm}}</style></head><body>
+<h1>${esc(s.farm.name||'Farm')} — Balance Sheet</h1><p>As of ${esc(dateTxt(s.farm.date))}${s.farm.owner?' · '+esc(s.farm.owner):''} · ${esc(s.farm.entity)}${s.farm.lender?' · Prepared for '+esc(s.farm.lender):''}</p>
+<div class="g"><div>${t(A,'Assets')}</div><div>${t(B,'Liabilities & net worth')}</div></div>
+${eqItems(s).length?`<h3 style="margin-top:24px">Machinery & equipment schedule</h3><table class="r"><thead><tr><th>Item</th><th>Type</th><th>Year</th><th>Make & model</th><th>Serial / VIN</th><th>Condition</th><th class=n>Cost</th><th class=n>Market</th></tr></thead><tbody>${eqItems(s).map(x=>`<tr><td>${esc(x.r.d)}</td><td>${esc(x.r.ty||'')}</td><td>${esc(x.r.yr||'')}</td><td>${esc(x.r.mk||'')}</td><td>${esc(x.r.sn||'')}</td><td>${esc(x.r.cd||'')}</td><td class=n>${money(x.c)}</td><td class=n>${money(x.m)}</td></tr>`).join('')}</tbody></table>`:''}
+<h3 style="margin-top:24px">Financial measures (market basis)</h3><table class="r"><tbody>${Object.entries(BENCH).map(([k,b])=>{const z=zoneOf(b,c.r[k]);return `<tr><td>${b.t}</td><td class=n>${b.f(c.r[k])}</td><td>${z?ZN[z]:''}</td><td>${b.zone}</td></tr>`}).join('')}
+<tr><td>Working capital</td><td class=n>${money(c.WC)}</td><td></td><td></td></tr>${c.chg!=null?`<tr><td>Change in net worth</td><td class=n>${money(c.chg)}</td><td></td><td></td></tr>`:''}</tbody></table>
+<p style="margin-top:16px;font-size:11px;color:#555">${s.farm.dt?`Deferred taxes estimated at ${esc(s.farm.rate)}% of market value over cost.`:'Deferred taxes not included.'} Term debt is split into the principal due within 12 months (current) and the remaining balance.</p>
+<p style="margin-top:20px">I certify that the information above is true and complete to the best of my knowledge.</p>
+<div class="sig"><div>Signature</div><div>Date</div><div>Signature</div><div>Date</div></div></body></html>`;
+}
+function summaryTxt(s){const c=calc(s);return `${s.farm.name||'Farm'} balance sheet, ${dateTxt(s.farm.date)}\nTotal assets: ${money(c.TA)} (cost ${money(c.TAc)})\nTotal liabilities: ${money(c.TL)}\nNet worth: ${money(c.NW)} (cost ${money(c.NWc)})${c.chg!=null?`\nChange in net worth: ${money(c.chg)}`:''}\nWorking capital: ${money(c.WC)}\n`+Object.entries(BENCH).map(([k,b])=>{const z=zoneOf(b,c.r[k]);return `${b.t}: ${b.f(c.r[k])}${z?' ('+ZN[z]+')':''}`}).join('\n')}
+
+/* ---------- header menu ---------- */
+function renderHead(){
+ const s=sheet();$('#sheetname').textContent=(s.farm.name||'Untitled farm')+' · '+dateTxt(s.farm.date);
+ const list=Object.values(S.sheets).sort((a,b)=>(b.farm.date||'').localeCompare(a.farm.date||''));
+ $('#menu').innerHTML=`<h4>Your balance sheets</h4>${list.map(x=>`<button data-open="${x.id}" class="${x.id===S.cur?'on':''}" role="menuitem"><span>${esc(x.farm.name||'Untitled farm')}</span><small>${esc(dateTxt(x.farm.date))}</small></button>`).join('')}<hr>
+ <button data-act="newblank" role="menuitem">New blank balance sheet</button>
+ <button data-act="roll" role="menuitem"><span>Start next year from this one</span><small>copies lines</small></button>
+ <button data-act="example" role="menuitem">Open the example farm</button>
+ <button data-act="delete" role="menuitem" style="color:var(--bad)">Delete this balance sheet</button>`;
+}
+function openSheet(id){S.cur=id;lsSave();renderHead();renderMain();}
+function toggleMenu(open){const m=$('#menu');const o=open??!m.classList.contains('open');m.classList.toggle('open',o);$('#sheetbtn').setAttribute('aria-expanded',o)}
+
+/* ---------- dialogs & toast ---------- */
+function ask(title,body,btns){return new Promise(res=>{const d=$('#dlg');$('#dlgT').textContent=title;$('#dlgB').innerHTML=body;$('#dlgA').innerHTML=btns.map((b,i)=>`<button class="btn ${b.pri?'pri':''}" data-i="${i}" ${b.danger?'style="background:var(--bad);border-color:var(--bad);color:#fff"':''}>${b.t}</button>`).join('');
+ $('#dlgA').onclick=e=>{const b=e.target.closest('button');if(!b)return;d.close();res(+b.dataset.i)};d.onclose=()=>res(-1);try{d.showModal()}catch(e){d.setAttribute('open','')}})}
+let toastT;
+function toast(t,undoFn){$('#toastT').textContent=t;const b=$('#toastB');b.hidden=!undoFn;undo=undoFn||null;$('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').classList.remove('show');undo=null},undoFn?6000:2600)}
+$('#toastB').onclick=()=>{if(undo){undo();undo=null}$('#toast').classList.remove('show')};
+
+async function save(filename,data){
+ if(!dl){toast('Downloads aren’t available here. Use the Copy buttons instead.');return}
+ try{await dl.save({filename,data});toast('Saved '+filename)}catch(e){if(e&&e.code==='declined')return;toast(e&&e.code==='rate_limited'?'One moment, a save is already open.':'Couldn’t save the file. Try a Copy button instead.')}
+}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){await ask('Copy this text',`<textarea style="width:100%;height:220px;font:13px monospace" readonly>${esc(t)}</textarea>`,[{t:'Done',pri:true}])}}
+const fname=(s,ext)=>((s.farm.name||'farm').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'farm')+'-balance-sheet-'+(s.farm.date||today())+'.'+ext;
+
+async function act(a){
+ const s=sheet();toggleMenu(false);
+ if(a==='newblank'){const n=blank();if(!s.sample){n.farm.name=s.farm.name;n.farm.owner=s.farm.owner;n.farm.entity=s.farm.entity}S.sheets[n.id]=n;if(s.sample)delete S.sheets[s.id];S.step='farm';openSheet(n.id);touchId(n.id);toast('New balance sheet started')}
+ else if(a==='roll'){const n=JSON.parse(JSON.stringify(s));n.id=uid();n.sample=false;n.farm.date=today();n.farm.priorSel=s.sample?'':s.id;n.farm.priorNW=s.sample?String(Math.round(calc(s).NW)):'';if(n.farm.name)n.farm.name=n.farm.name.replace(/ \(example\)$/,'');for(const k in n.items)for(const r of n.items[k])r.id=uid();for(const r of n.term)r.id=uid();S.sheets[n.id]=n;S.step='farm';openSheet(n.id);touchId(n.id);toast('Copied. Update the date, prices and balances.')}
+ else if(a==='example'){const ex=Object.values(S.sheets).find(x=>x.sample);if(ex)openSheet(ex.id);else{const n=sample();S.sheets[n.id]=n;openSheet(n.id)}}
+ else if(a==='delete'){const i=await ask('Delete this balance sheet?',`<p>${esc(s.farm.name||'Untitled farm')}, ${esc(dateTxt(s.farm.date))}. This can’t be undone.</p>`,[{t:'Cancel'},{t:'Delete',danger:true}]);if(i!==1)return;
+  delete S.sheets[s.id];dirty.delete(s.id);removeRemote(s.id);const rest=Object.values(S.sheets).sort((a,b)=>b.updated-a.updated);if(!rest.length){const n=sample();S.sheets[n.id]=n;rest.push(n)}openSheet(rest[0].id);lsSave();toast('Deleted')}
+ else if(a==='csv')save(fname(s,'csv'),csvOf(s));
+ else if(a==='print')save(fname(s,'html'),printable(s));
+ else if(a==='backup')save('balance-sheets-backup-'+today()+'.json',JSON.stringify({app:'ybbs',v:1,sheets:Object.values(S.sheets).filter(x=>!x.sample)},null,1));
+ else if(a==='copycsv')copy(csvOf(s).replace(/,/g,'\t'),'Copied. Paste into Excel or Google Sheets.');
+ else if(a==='copysum')copy(summaryTxt(s),'Summary copied');
+ else if(a==='restore')$('#fileIn').click();
+ else if(a==='import')openImport();
+ else if(a==='template'){const t=TPL.map(r=>r.map(v=>/[",]/.test(v)?'"'+v+'"':v).join(',')).join('\n');if(dl)save('equipment-schedule-template.csv',t);else copy(TPL.map(r=>r.join('\t')).join('\n'),'Template copied. Paste it into Excel or Google Sheets.')}
+}
+function touchId(id){const x=S.sheets[id];x.updated=Date.now();x.sample=false;dirty.add(id);clearTimeout(saveT);saveT=setTimeout(flush,300)}
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());const arr=Array.isArray(j.sheets)?j.sheets:[];let n=0;
+  for(const x of arr){if(!x||typeof x!=='object'||!x.id||!x.farm||!x.items||!Array.isArray(x.term))continue;x.sample=false;S.sheets[x.id]=x;dirty.add(x.id);n++}
+  if(!n)throw 0;for(const x of Object.values(S.sheets))if(x.sample)delete S.sheets[x.id];
+  if(!S.sheets[S.cur])S.cur=arr.find(x=>S.sheets[x.id]).id;flush();renderHead();renderMain();toast(`Restored ${n} balance sheet${n>1?'s':''}`)}
+ catch(err){toast('That file isn’t a balance sheet backup.')}};
+
+/* ---------- equipment import ---------- */
+const TPL=[['Item','Type','Year','Make & model','Serial / VIN','Condition','Cost basis','Market value'],['Row-crop tractor','Tractor','2014','Case IH Magnum 180','ZEBF01234','Good','72000','98000'],['Farm pickup','Pickup','2019','Ford F-250','1FT7W2BT0KEC00000','Good','26000','32000']];
+const MAPF=[['d','Item / description'],['ty','Type'],['yr','Year'],['mk','Make (or make & model)'],['mdl','Model'],['sn','Serial # / VIN'],['cd','Condition'],['c','Cost basis / book value'],['m','Market value']];
+const HDR=[['sn',/serial|\bvin\b|s\/n|^sn$|serial ?#/],['yr',/year|^yr$/],['cd',/condition|^cond/],['ty',/type|category|class/],['m',/market|fmv|fair|apprais/],['c',/book|basis|adjusted|remaining|depreciated value|tax value|net value/],['c',/cost/],['m',/value|price|worth/],['mk',/make|manufacturer|brand|mfg/],['mdl',/model/],['d',/item|desc|equipment|asset|name|unit|machine|implement/]];
+const VEH=/pickup|truck|semi\b|tractor[- ]trailer|trailer|vehicle|\bsuv\b|\bvan\b|\bcar\b|f-?[123]50|silverado|ram \d|sierra/i;
+const TYK=[[/combine|header|\bhead\b|grain cart|harvest|corn head|draper|platform/i,'Combine & harvest'],[/planter|drill|tillage|disk|disc|cultivator|chisel|ripper|plow|harrow|seeder|strip.?till|field cult/i,'Planting & tillage'],[/sprayer|spreader|applicator/i,'Sprayer'],[/baler|mower|rake|swather|windrower|\bhay\b|tedder|conditioner|forage|chopper|merger/i,'Hay & forage'],[/auger|conveyor|grain vac|dryer|leg\b|bin sweep/i,'Grain handling (portable)'],[/chute|feeder|panel|mixer|bale processor|livestock|scale|headgate|wagon|bunk|creep/i,'Livestock equipment'],[/pivot|irrigat|pump/i,'Irrigation (movable)'],[/\batv\b|\butv\b|side.?by.?side|gator|ranger|four.?wheeler|polaris|mule/i,'ATV / UTV'],[/tool|welder|compressor|shop|generator|pressure washer|lift/i,'Shop & tools'],[/tractor|skid.?steer|loader|telehandler/i,'Tractor']];
+const VTK=[[/pickup|f-?[123]50|silverado|ram \d|sierra/i,'Pickup'],[/stock trailer|livestock trailer|gooseneck|cattle trailer/i,'Stock trailer'],[/grain trailer|hopper/i,'Grain trailer'],[/flatbed|equipment trailer|lowboy|utility trailer|trailer/i,'Flatbed / equipment trailer'],[/semi|truck/i,'Truck / semi']];
+function parseText(t){
+ t=t.replace(/^﻿/,'');const first=t.split(/\r?\n/).find(l=>l.trim())||'';
+ const dch=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length?';':',');
+ const rows=[];let row=[],f='',q=false;
+ for(let i=0;i<t.length;i++){const ch=t[i];
+  if(q){if(ch==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=ch}
+  else if(ch==='"'&&f==='')q=true;
+  else if(ch===dch){row.push(f);f=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}
+  else f+=ch}
+ if(f!==''||row.length){row.push(f);rows.push(row)}
+ return rows.map(r=>r.map(x=>String(x).trim())).filter(r=>r.some(x=>x!==''));
+}
+let XL=null;
+function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(XL)return XL;
+ XL=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>window.XLSX?res(window.XLSX):rej();sc.onerror=()=>{XL=null;rej()};document.head.appendChild(sc)});return XL}
+let IMP=null;
+function autoMap(head){const map={};const used=new Set();
+ for(const[f,re]of HDR){const i=head.findIndex((h,j)=>!used.has(j)&&re.test(h.toLowerCase()));if(i>=0&&map[f]==null){map[f]=i;used.add(i)}}
+ return map}
+function findHeader(rows){let best=0,score=-1;for(let i=0;i<Math.min(rows.length,12);i++){const m=autoMap(rows[i]);const n=Object.keys(m).length;const numeric=rows[i].filter(x=>has(x)&&Number.isFinite(num(x))&&/^[\s$\d,.()-]+$/.test(x)).length;const sc=n-numeric;if(sc>score){score=sc;best=i}}return best}
+function normTy(raw,veh){const L=veh?VTK:TYK;const types=CATS.find(k=>k.k===(veh?'vehicles':'mach')).types;
+ const ex=types.find(t=>t.toLowerCase()===String(raw||'').toLowerCase());if(ex)return ex;
+ for(const[re,t]of L)if(re.test(raw||''))return t;return ''}
+function mapRows(){
+ const {rows,hi,map,sortVeh}=IMP;const g=(r,f)=>map[f]==null||map[f]===''?'':String(r[map[f]]??'').trim();
+ const out=[];
+ for(const r of rows.slice(hi+1)){
+  let d=g(r,'d'),mk=[g(r,'mk'),g(r,'mdl')].filter(Boolean).join(' '),yr=(g(r,'yr').match(/(19|20)\d\d/)||[''])[0],m=g(r,'m'),c=g(r,'c'),tyRaw=g(r,'ty');
+  if(/^(grand )?totals?\b/i.test(d)||/^(grand )?totals?\b/i.test(tyRaw))continue;
+  if(!d&&!mk&&!has(m)&&!has(c))continue;
+  if(!d)d=mk||tyRaw||'Equipment';
+  if(!yr){const y=(d.match(/\b(19[5-9]\d|20[0-4]\d)\b/)||[''])[0];yr=y}
+  const all=[d,mk,tyRaw].join(' ');const veh=sortVeh&&VEH.test(all)&&!/tractor(?![- ]trailer)|combine|planter/i.test(d);
+  const ty=normTy(tyRaw,veh)||normTy(all,veh);
+  const cdr=g(r,'cd').toLowerCase();const cd=['Excellent','Good','Fair','Poor'].find(x=>cdr.startsWith(x.toLowerCase()))||(cdr.startsWith('ex')?'Excellent':'');
+  const nm=v=>has(v)&&/\d/.test(v)?String(Math.round(num(String(v).replace(/^\((.*)\)$/,'-$1'))*100)/100):'';
+  out.push({cat:veh?'vehicles':'mach',r:{d,ty,yr,mk,sn:g(r,'sn'),cd,c:nm(c),m:nm(m)}});
+ }
+ return out}
+function openImport(){IMP=null;renderImp();const d=$('#imp');try{d.showModal()}catch(e){d.setAttribute('open','')}}
+function renderImp(){
+ const b=$('#impB');
+ if(!IMP){b.innerHTML=`<p class="note" style="margin-top:0">Bring in the equipment list from your depreciation schedule, an insurance list, or any spreadsheet. You’ll match up the columns before anything is added.</p>
+ <div class="drop" id="drop"><b>Choose an Excel or CSV file</b><span class="note" style="margin:0">.xlsx, .xls or .csv, first sheet is used</span><button class="btn pri" data-imp="file">Choose file</button></div>
+ <div class="or">or paste rows copied from a spreadsheet</div>
+ <textarea id="impPaste" placeholder="Item	Year	Make & model	Market value\nRow-crop tractor	2014	Case IH Magnum 180	98000"></textarea>
+ <div class="acts"><button class="btn" data-imp="close">Cancel</button><button class="btn pri" data-imp="paste">Preview pasted rows</button></div><p class="note" id="impErr" role="alert"></p>`;return}
+ const {rows,hi,map}=IMP;const head=rows[hi];const items=mapRows();
+ const opt=f=>`<option value="">— Not in my file —</option>`+head.map((h,i)=>`<option value="${i}"${map[f]===i?' selected':''}>${esc(h||'Column '+(i+1))}</option>`).join('');
+ const tot=items.reduce((a,x)=>a+num(x.r.m),0),nv=items.filter(x=>x.cat==='vehicles').length;
+ const ex=CATS.filter(k=>k.kind==='eq').reduce((a,k)=>a+(sheet().items[k.k]||[]).length,0);
+ b.innerHTML=`<p class="note" style="margin-top:0">Found <b>${rows.length-hi-1}</b> rows under the heading row. Check that each field points at the right column.</p>
+ <div class="maps">${MAPF.map(([f,t])=>lbl(t,`<select data-map="${f}">${opt(f)}</select>`)).join('')}${lbl('Heading row',`<select data-map="_hi">${rows.slice(0,12).map((r,i)=>`<option value="${i}"${i===hi?' selected':''}>Row ${i+1}: ${esc(r.filter(Boolean).slice(0,3).join(', ').slice(0,40))}</option>`).join('')}</select>`)}</div>
+ <label class="check"><input type="checkbox" data-map="_veh"${IMP.sortVeh?' checked':''}><span>Put trucks, pickups and trailers in the vehicles list (${nv} found)</span></label>
+ ${ex?`<label class="check" style="margin-top:8px"><input type="checkbox" data-map="_rep"${IMP.replace?' checked':''}><span>Replace the ${ex} piece${ex>1?'s':''} of equipment already entered (otherwise add to them)</span></label>`:''}
+ <h4 style="margin:14px 0 6px">${items.length} item${items.length===1?'':'s'}, ${money(tot)} market value</h4>
+ <div class="prev"><table><thead><tr><th>Item</th><th>Type</th><th>Year</th><th>Make & model</th><th>Serial / VIN</th><th>Cond.</th><th class="n">Cost</th><th class="n">Market</th><th>List</th></tr></thead><tbody>${items.slice(0,60).map(x=>`<tr><td>${esc(x.r.d)}</td><td>${esc(x.r.ty)}</td><td>${esc(x.r.yr)}</td><td>${esc(x.r.mk)}</td><td>${esc(x.r.sn)}</td><td>${esc(x.r.cd)}</td><td class="n">${x.r.c?money(num(x.r.c)):'= mkt'}</td><td class="n">${money(num(x.r.m))}</td><td>${x.cat==='vehicles'?'Vehicles':'Machinery'}</td></tr>`).join('')}</tbody></table></div>
+ ${map.m==null?'<p class="warn" style="margin-top:10px">No market value column is matched yet, so items would come in at $0. Pick the column above.</p>':''}
+ <div class="acts"><button class="btn" data-imp="back">Start over</button><button class="btn" data-imp="close">Cancel</button><button class="btn pri" data-imp="go"${items.length?'':' disabled'}>Import ${items.length} item${items.length===1?'':'s'}</button></div>`;
+}
+function startImp(rows){
+ if(!rows.length){const e=$('#impErr');if(e)e.textContent='No rows found. Check the file or what you pasted.';return}
+ const w=Math.max(...rows.map(r=>r.length));rows=rows.map(r=>{const x=r.slice();while(x.length<w)x.push('');return x});
+ const hi=findHeader(rows);IMP={rows,hi,map:autoMap(rows[hi]),sortVeh:true,replace:false};renderImp()}
+async function readFile(f){
+ const e=$('#impErr');if(e)e.textContent='Reading '+f.name+'…';
+ try{
+  if(/\.(xlsx|xls)$/i.test(f.name)){const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];
+   startImp(X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).map(r=>r.map(x=>String(x).trim())).filter(r=>r.some(Boolean)))}
+  else startImp(parseText(await f.text()))
+ }catch(err){if(e)e.textContent=/\.xlsx?$/i.test(f.name)?'Couldn’t read that Excel file. Save it as CSV and try again, or paste the rows.':'Couldn’t read that file.'}
+}
+$('#impFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)readFile(f)};
+$('#imp').addEventListener('click',e=>{const b=e.target.closest('[data-imp]');if(!b)return;const a=b.dataset.imp;
+ if(a==='file')$('#impFile').click();
+ else if(a==='close')$('#imp').close();
+ else if(a==='back'){IMP=null;renderImp()}
+ else if(a==='paste')startImp(parseText($('#impPaste').value));
+ else if(a==='go'){const s=sheet(),items=mapRows();const before={};for(const k of ['mach','vehicles'])before[k]=(s.items[k]||[]).slice();
+  if(IMP.replace){s.items.mach=[];s.items.vehicles=[]}
+  for(const x of items)(s.items[x.cat]=s.items[x.cat]||[]).push(R(x.r.d,{...x.r}));
+  $('#imp').close();touch();renderMain();
+  toast(`Imported ${items.length} item${items.length===1?'':'s'}`,()=>{s.items.mach=before.mach;s.items.vehicles=before.vehicles;touch();renderMain()})}
+});
+$('#imp').addEventListener('change',e=>{const el=e.target;const f=el.dataset.map;if(!f||!IMP)return;
+ if(f==='_veh')IMP.sortVeh=el.checked;else if(f==='_rep')IMP.replace=el.checked;
+ else if(f==='_hi'){IMP.hi=+el.value;IMP.map=autoMap(IMP.rows[IMP.hi])}
+ else IMP.map[f]=el.value===''?null:+el.value;
+ renderImp()});
+$('#imp').addEventListener('dragover',e=>{const d=e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
+$('#imp').addEventListener('dragleave',e=>{const d=e.target.closest('#drop');if(d)d.classList.remove('over')});
+$('#imp').addEventListener('drop',e=>{const d=e.target.closest('#drop');if(!d)return;e.preventDefault();d.classList.remove('over');const f=e.dataTransfer.files[0];if(f)readFile(f)});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');
+ if(!e.target.closest('#menu')&&!e.target.closest('#sheetbtn'))toggleMenu(false);
+ if(!t)return;
+ if(t.id==='sheetbtn'){toggleMenu();return}
+ if(t.dataset.step){S.step=t.dataset.step;lsSave();renderMain();window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+ if(t.dataset.open){openSheet(t.dataset.open);toggleMenu(false);return}
+ if(t.dataset.act){act(t.dataset.act);return}
+ if(t.dataset.help){const h=document.getElementById('h-'+t.dataset.help);const o=h.classList.toggle('open');t.setAttribute('aria-expanded',o);return}
+ const s=sheet();
+ if(t.dataset.add){const k=t.dataset.add;let r;
+  if(k==='term'){r=R('',{t:'int',sec:'',r:'',b:'',cp:'',a:''});s.term.push(r)}
+  else{const cat=CATS.find(x=>x.k===k);r=R('',cat.kind==='qty'?{q:'',u:cat.units[0],p:'',c:''}:{});(s.items[k]=s.items[k]||[]).push(r)}
+  touch();renderMain();const f=document.getElementById('f-'+r.id+'-d');if(f)f.focus();return}
+ if(t.dataset.del){const k=t.dataset.del,id=t.dataset.id;const arr=k==='term'?s.term:s.items[k];const i=arr.findIndex(x=>x.id===id);if(i<0)return;const [gone]=arr.splice(i,1);touch();renderMain();
+  toast(`Removed “${gone.d||'line'}”`,()=>{arr.splice(i,0,gone);touch();renderMain()});return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)});
+function onEdit(e){
+ const el=e.target,s=sheet();
+ if(el.dataset.farm){const f=el.dataset.farm;s.farm[f]=el.type==='checkbox'?el.checked:el.value;touch();renderHead();
+  if(f==='priorSel'&&e.type==='change')renderMain();else live();return}
+ const{cat,id,f}=el.dataset;if(!cat)return;
+ const arr=cat==='term'?s.term:s.items[cat];const r=arr&&arr.find(x=>x.id===id);if(!r)return;
+ r[f]=el.value;touch();
+ if(f==='q'||f==='p'){const mv=document.getElementById('mv-'+id);if(mv)mv.textContent=money(num(r.q)*num(r.p))}
+ live();
+}
+document.addEventListener('input',onEdit);
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||e.target.type==='date')onEdit(e)});
+document.addEventListener('focusout',e=>{const el=e.target;if(el.tagName==='INPUT'&&el.classList.contains('r')&&el.dataset.f!=='yr'&&has(el.value)){const v=fmtIn(el.value,el.dataset.f==='p');if(v!==el.value)el.value=v}});
+
+/* ---------- boot ---------- */
+function start(){
+ const saved=lsLoad();
+ if(saved&&saved.sheets&&Object.keys(saved.sheets).length){S.sheets=saved.sheets;S.cur=saved.sheets[saved.cur]?saved.cur:Object.keys(saved.sheets)[0];S.step=STEPS.some(x=>x.id===saved.step)?saved.step:'farm';setStatus('Saved on this device')}
+ else{const n=sample();S.sheets={[n.id]:n};S.cur=n.id;S.step='rev';setStatus('Example farm')}
+ renderHead();renderMain();
+ connect();
+}
+async function connect(){
+ return;try{
+  dl=await window.claude.use('downloads');if(dl&&S.step==='rev')renderMain();
+  const u=await window.claude.use('user');db=await window.claude.use('db');
+  if(!db||!u){db=null;return}
+  userId=await u.id();if(!userId){db=null;return}
+  setStatus('Syncing…',true);
+  const snap=await Promise.race([db.collection('data/users/'+userId).get(),new Promise((_,j)=>setTimeout(()=>j('timeout'),10000))]);
+  let changed=false;
+  for(const d of snap.docs){const x=JSON.parse(JSON.stringify(d.data()));if(!x||!x.id||!x.farm)continue;const loc=S.sheets[x.id];if(!loc||(x.updated||0)>(loc.updated||0)){S.sheets[x.id]=x;changed=true}}
+  const remote=new Set(snap.docs.map(d=>d.id));
+  if(!snap.metadata||!snap.metadata.fromCache)for(const x of Object.values(S.sheets))if(!x.sample&&!remote.has(x.id))dirty.add(x.id);
+  if(changed){const cur=sheet();if(!cur||cur.sample){for(const x of Object.values(S.sheets))if(x.sample&&x.id!==S.cur)delete S.sheets[x.id];const best=Object.values(S.sheets).filter(x=>!x.sample).sort((a,b)=>b.updated-a.updated)[0];if(best){if(cur&&cur.sample)delete S.sheets[cur.id];S.cur=best.id}}lsSave();renderHead();renderMain()}
+  if(dirty.size)flush();else setStatus(Object.values(S.sheets).some(x=>!x.sample)?'Saved to your account':'Example farm');
+ }catch(e){setStatus(lsLoad()?'Saved on this device':'Example farm')}
+}
+start();
+}
+</script>
+</body>
+</html>
